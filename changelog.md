@@ -1,2 +1,1 @@
-Made ender/flux crafters consume items completely  
-Fix alternator particles  
+Port to 26.1.2  

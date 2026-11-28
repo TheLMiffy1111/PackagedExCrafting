@@ -7,14 +7,10 @@ import com.google.common.base.Predicates;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntArrayTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -22,20 +18,28 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.RangedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import thelm.packagedauto.api.IPackageCraftingMachine;
 import thelm.packagedauto.api.IPackageRecipeInfo;
 import thelm.packagedauto.block.PackagedAutoBlocks;
 import thelm.packagedauto.block.entity.BaseBlockEntity;
 import thelm.packagedauto.energy.EnergyStorage;
+import thelm.packagedauto.inventory.BaseItemResourceHandler;
 import thelm.packagedauto.util.MiscHelper;
-import thelm.packagedexcrafting.inventory.CombinationCrafterItemHandler;
+import thelm.packagedexcrafting.inventory.CombinationCrafterItemResourceHandler;
 import thelm.packagedexcrafting.menu.CombinationCrafterMenu;
 import thelm.packagedexcrafting.recipe.ICombinationPackageRecipeInfo;
 
@@ -43,6 +47,9 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 
 	public static int energyCapacity = 5000000;
 	public static boolean drawMEEnergy = false;
+
+	public final ResourceHandler<ItemResource> ejectSlots;
+	public final ResourceHandler<ItemResource> outputSlot;
 
 	public int requiredPedestals = 0;
 	public boolean isWorking = false;
@@ -54,8 +61,10 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 
 	public CombinationCrafterBlockEntity(BlockPos pos, BlockState state) {
 		super(PackagedExCraftingBlockEntities.COMBINATION_CRAFTER.get(), pos, state);
-		setItemHandler(new CombinationCrafterItemHandler(this));
+		setItemHandler(new CombinationCrafterItemResourceHandler(this));
 		setEnergyStorage(new EnergyStorage(this, energyCapacity));
+		ejectSlots = RangedResourceHandler.of(this::getItemHandler, 0, 2);
+		outputSlot = RangedResourceHandler.ofSingleIndex(this::getItemHandler, 1);
 	}
 
 	@Override
@@ -78,7 +87,7 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 
 	@Override
 	public void tick() {
-		if(!level.isClientSide) {
+		if(!level.isClientSide()) {
 			if(isWorking) {
 				tickProcess();
 				if(remainingProgress <= 0) {
@@ -106,10 +115,10 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 				isWorking = true;
 				energyReq = remainingProgress = recipe.getEnergyRequired();
 				energyUsage = recipe.getEnergyUsage();
-				itemHandler.setStackInSlot(0, recipe.getCoreInput());
+				itemHandler.setStack(0, recipe.getCoreInput());
 				for(int i = 0; i < pedestals.size(); ++i) {
 					((MarkedPedestalBlockEntity)level.getBlockEntity(pedestals.get(i))).getItemHandler().
-					setStackInSlot(0, pedestalInputs.get(i).copy());
+					setStack(0, pedestalInputs.get(i).copy());
 				}
 				setChanged();
 				return true;
@@ -128,14 +137,19 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 			endProcess();
 		}
 		else {
-			int energy = energyStorage.extractEnergy((int)Math.min(energyUsage, remainingProgress), false);
-			remainingProgress -= energy;
-			if(!level.isClientSide) {
+			try(Transaction transaction = Transaction.openRoot()) {
+				int energy = energyStorage.extract((int)Math.min(energyUsage, remainingProgress), transaction);
+				transaction.commit();
+				remainingProgress -= energy;
+			}
+			if(!level.isClientSide()) {
 				spawnParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | level.getRandom().nextInt()), worldPosition, 1.15, 2);
 				if(shouldSpawnItemParticles()) {
 					for(BlockPos pedestalPos : pedestals) {
-						ItemStack stack = ((MarkedPedestalBlockEntity)level.getBlockEntity(pedestalPos)).getItemHandler().getStackInSlot(0);
-						spawnItemParticles(pedestalPos, stack);
+						ItemStack stack = ((MarkedPedestalBlockEntity)level.getBlockEntity(pedestalPos)).getItemHandler().getStack(0);
+						if(!stack.isEmpty()) {
+							spawnItemParticles(pedestalPos, ItemStackTemplate.fromNonEmptyStack(stack));
+						}
 					}
 				}
 			}
@@ -152,13 +166,13 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 			return;
 		}
 		for(BlockPos pedestalPos : pedestals) {
-			ItemStackHandler pedestalInv = ((MarkedPedestalBlockEntity)level.getBlockEntity(pedestalPos)).getItemHandler();
-			pedestalInv.setStackInSlot(0, MiscHelper.INSTANCE.getContainerItem(pedestalInv.getStackInSlot(0)));
+			BaseItemResourceHandler<?> pedestalInv = ((MarkedPedestalBlockEntity)level.getBlockEntity(pedestalPos)).getItemHandler();
+			pedestalInv.setStack(0, MiscHelper.INSTANCE.getContainerItem(pedestalInv.getStack(0)));
 			spawnParticles(ParticleTypes.SMOKE, pedestalPos, 1.1, 20);
 		}
-		itemHandler.setStackInSlot(0, ItemStack.EMPTY);
+		itemHandler.setStack(0, ItemStack.EMPTY);
 		spawnParticles(ParticleTypes.END_ROD, worldPosition, 1.1, 50);
-		itemHandler.setStackInSlot(1, currentRecipe.getOutput());
+		itemHandler.setStack(1, currentRecipe.getOutput());
 		endProcess();
 	}
 
@@ -177,7 +191,7 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 
 	protected List<BlockPos> getEmptyPedestals() {
 		return BlockPos.betweenClosedStream(worldPosition.offset(-3, 0, -3), worldPosition.offset(3, 0, 3)).map(pos->{
-			if(level.getBlockEntity(pos) instanceof MarkedPedestalBlockEntity pedestal && pedestal.getItemHandler().getStackInSlot(0).isEmpty()) {
+			if(level.getBlockEntity(pos) instanceof MarkedPedestalBlockEntity pedestal && pedestal.getItemHandler().getStack(0).isEmpty()) {
 				return pos.immutable();
 			}
 			return null;
@@ -185,33 +199,27 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 	}
 
 	protected void ejectItems() {
-		int endIndex = isWorking ? 1 : 0;
+		ResourceHandler<ItemResource> slots = isWorking ? outputSlot : ejectSlots;
 		for(Direction direction : Direction.values()) {
 			BlockPos offsetPos = worldPosition.relative(direction);
 			Block block = level.getBlockState(offsetPos).getBlock();
-			IItemHandler itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, offsetPos, direction.getOpposite());
+			ResourceHandler<ItemResource> itemHandler = level.getCapability(Capabilities.Item.BLOCK, offsetPos, direction.getOpposite());
 			if(block != PackagedAutoBlocks.UNPACKAGER.get() && itemHandler != null) {
-				for(int i = 1; i >= endIndex; --i) {
-					ItemStack stack = this.itemHandler.getStackInSlot(i);
-					if(stack.isEmpty()) {
-						continue;
-					}
-					ItemStack stackRem = ItemHandlerHelper.insertItem(itemHandler, stack, false);
-					this.itemHandler.setStackInSlot(i, stackRem);
+				int moveCount = 0;
+				for(int i = 0; i < slots.size(); ++i) {
+					moveCount += slots.getAmountAsInt(i);
+				}
+				if(moveCount > 0) {
+					ResourceHandlerUtil.moveStacking(slots, itemHandler, _->true, moveCount, null);
 				}
 			}
 		}
 	}
 
 	protected void chargeEnergy() {
-		ItemStack energyStack = itemHandler.getStackInSlot(2);
-		IEnergyStorage itemEnergyStorage = energyStack.getCapability(Capabilities.EnergyStorage.ITEM);
+		EnergyHandler itemEnergyStorage = ItemAccess.forHandlerIndex(itemHandler, 2).getCapability(Capabilities.Energy.ITEM);
 		if(itemEnergyStorage != null) {
-			int energyRequest = Math.min(energyStorage.getMaxReceive(), energyStorage.getMaxEnergyStored() - energyStorage.getEnergyStored());
-			energyStorage.receiveEnergy(itemEnergyStorage.extractEnergy(energyRequest, false), false);
-			if(energyStack.getCount() <= 0) {
-				itemHandler.setStackInSlot(2, ItemStack.EMPTY);
-			}
+			EnergyHandlerUtil.move(itemEnergyStorage, energyStorage, energyStorage.getMaxInsert(), null);
 		}
 	}
 
@@ -226,7 +234,7 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 		level.sendParticles(particle, x, y, z, count, 0, 0, 0, 0.1);
 	}
 
-	protected void spawnItemParticles(BlockPos pedestalPos, ItemStack stack) {
+	protected void spawnItemParticles(BlockPos pedestalPos, ItemStackTemplate stack) {
 		if(level == null || level.isClientSide()) {
 			return;
 		}
@@ -256,64 +264,60 @@ public class CombinationCrafterBlockEntity extends BaseBlockEntity implements IP
 	}
 
 	@Override
-	public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.loadAdditional(nbt, registries);
-		isWorking = nbt.getBoolean("working");
-		remainingProgress = nbt.getLong("progress");
-		energyReq = nbt.getLong("energy_req");
-		energyUsage = nbt.getInt("energy_usage");
-		currentRecipe = null;
-		if(nbt.contains("recipe")) {
-			CompoundTag tag = nbt.getCompound("recipe");
-			IPackageRecipeInfo recipe = MiscHelper.INSTANCE.loadRecipe(tag, registries);
-			if(recipe instanceof ICombinationPackageRecipeInfo combinationRecipe) {
-				currentRecipe = combinationRecipe;
-			}
-			pedestals.clear();
-			ListTag pedestalsTag = nbt.getList("pedestals", 11);
-			for(int i = 0; i < pedestalsTag.size(); ++i) {
-				int[] posArray = pedestalsTag.getIntArray(i);
-				BlockPos pos = new BlockPos(posArray[0], posArray[1], posArray[2]);
-				pedestals.add(pos);
-			}
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if(isWorking) {
+			endProcess();
 		}
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.saveAdditional(nbt, registries);
-		nbt.putBoolean("working", isWorking);
-		nbt.putLong("progress", remainingProgress);
-		nbt.putLong("energy_req", energyReq);
-		nbt.putInt("energy_usage", energyUsage);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		isWorking = input.getBooleanOr("working", false);
+		remainingProgress = input.getLongOr("progress", 0);
+		energyReq = input.getLongOr("energy_req", 0);
+		energyUsage = input.getIntOr("energy_usage", 0);
+		currentRecipe = input.read("recipe", IPackageRecipeInfo.CODEC).
+				filter(ICombinationPackageRecipeInfo.class::isInstance).
+				map(ICombinationPackageRecipeInfo.class::cast).
+				orElse(null);
 		if(currentRecipe != null) {
-			CompoundTag tag = MiscHelper.INSTANCE.saveRecipe(new CompoundTag(), currentRecipe, registries);
-			nbt.put("recipe", tag);
-			ListTag pedestalsTag = new ListTag();
-			pedestals.stream().map(pos->new int[] {pos.getX(), pos.getY(), pos.getZ()}).
-			forEach(arr->pedestalsTag.add(new IntArrayTag(arr)));
-			nbt.put("pedestals", pedestalsTag);
+			pedestals.clear();
+			pedestals.addAll(input.read("pedestals", BlockPos.CODEC.listOf()).orElse(List.of()));
 		}
 	}
 
 	@Override
-	public void loadSync(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.loadSync(nbt, registries);
-		itemHandler.load(nbt, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putBoolean("working", isWorking);
+		output.putLong("progress", remainingProgress);
+		output.putLong("energy_req", energyReq);
+		output.putInt("energy_usage", energyUsage);
+		if(currentRecipe != null) {
+			output.store("recipe", IPackageRecipeInfo.CODEC, currentRecipe);
+			output.store("pedestals", BlockPos.CODEC.listOf(), pedestals);
+		}
 	}
 
 	@Override
-	public CompoundTag saveSync(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.saveSync(nbt, registries);
-		itemHandler.save(nbt, registries);
-		return nbt;
+	protected void loadSync(ValueInput input) {
+		super.loadSync(input);
+		itemHandler.deserialize(input);
+	}
+
+	@Override
+	protected void saveSync(ValueOutput output) {
+		super.saveSync(output);
+		itemHandler.serialize(output);
 	}
 
 	public int getScaledEnergy(int scale) {
-		if(energyStorage.getMaxEnergyStored() <= 0) {
+		if(energyStorage.getCapacityAsInt() <= 0) {
 			return 0;
 		}
-		return Math.min(scale * energyStorage.getEnergyStored() / energyStorage.getMaxEnergyStored(), scale);
+		return Math.min(scale * energyStorage.getAmountAsInt() / energyStorage.getCapacityAsInt(), scale);
 	}
 
 	public int getScaledProgress(int scale) {

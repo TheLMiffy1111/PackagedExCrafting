@@ -1,10 +1,8 @@
 {
-	"neoforge:conditions": [
-		{
-			"type": "neoforge:mod_loaded",
-			"modid": "ae2"
-		}
-	],
+	"neoforge:conditions": [{
+		"type": "neoforge:mod_loaded",
+		"modid": "ae2"
+	}],
 	"type": "minecraft:crafting_shaped",
 	"result": {
 		"id": "packagedexcrafting:combination_crafter",
@@ -16,23 +14,11 @@
 		"IYI"
 	],
 	"key": {
-		"C": {
-			"item": "packagedauto:me_package_component"
-		},
-		"T": {
-			"item": "extendedcrafting:crafting_core"
-		},
-		"I": {
-			"item": "extendedcrafting:black_iron_ingot"
-		},
-		"E": {
-			"item": "extendedcrafting:enhanced_ender_component"
-		},
-		"R": {
-			"item": "extendedcrafting:redstone_catalyst"
-		},
-		"Y": {
-			"item": "extendedcrafting:crystaltine_catalyst"
-		}
+		"C": "packagedauto:me_package_component",
+		"T": "extendedcrafting:crafting_core",
+		"I": "extendedcrafting:black_iron_ingot",
+		"E": "extendedcrafting:enhanced_ender_component",
+		"R": "extendedcrafting:redstone_catalyst",
+		"Y": "extendedcrafting:crystaltine_catalyst"
 	}
 }

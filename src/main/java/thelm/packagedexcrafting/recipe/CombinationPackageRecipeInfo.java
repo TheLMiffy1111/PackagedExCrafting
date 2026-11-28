@@ -15,12 +15,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import thelm.packagedauto.api.IPackagePattern;
@@ -31,18 +32,18 @@ import thelm.packagedauto.util.PackagePattern;
 public class CombinationPackageRecipeInfo implements ICombinationPackageRecipeInfo {
 
 	public static final MapCodec<CombinationPackageRecipeInfo> MAP_CODEC = RecordCodecBuilder.mapCodec(instance->instance.group(
-			ResourceLocation.CODEC.fieldOf("id").forGetter(CombinationPackageRecipeInfo::getRecipeId),
+			Identifier.CODEC.fieldOf("id").forGetter(CombinationPackageRecipeInfo::getRecipeId),
 			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).fieldOf("core").forGetter(CombinationPackageRecipeInfo::getCoreInput),
 			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(48).fieldOf("pedestal").forGetter(CombinationPackageRecipeInfo::getPedestalInputs)).
 			apply(instance, CombinationPackageRecipeInfo::new));
 	public static final Codec<CombinationPackageRecipeInfo> CODEC = MAP_CODEC.codec();
 	public static final StreamCodec<RegistryFriendlyByteBuf, CombinationPackageRecipeInfo> STREAM_CODEC = StreamCodec.composite(
-			ResourceLocation.STREAM_CODEC, CombinationPackageRecipeInfo::getRecipeId,
+			Identifier.STREAM_CODEC, CombinationPackageRecipeInfo::getRecipeId,
 			ItemStack.OPTIONAL_STREAM_CODEC, CombinationPackageRecipeInfo::getCoreInput,
 			ItemStack.OPTIONAL_LIST_STREAM_CODEC, CombinationPackageRecipeInfo::getPedestalInputs,
 			CombinationPackageRecipeInfo::new);
 
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final ICombinationRecipe recipe;
 	private final ItemStack inputCore;
 	private final List<ItemStack> inputPedestal;
@@ -50,7 +51,7 @@ public class CombinationPackageRecipeInfo implements ICombinationPackageRecipeIn
 	private final ItemStack output;
 	private final List<IPackagePattern> patterns = new ArrayList<>();
 
-	public CombinationPackageRecipeInfo(ResourceLocation id, ItemStack inputCore, List<ItemStack> inputPedestal) {
+	public CombinationPackageRecipeInfo(Identifier id, ItemStack inputCore, List<ItemStack> inputPedestal) {
 		this.id = id;
 		this.inputCore = inputCore;
 		this.inputPedestal = inputPedestal;
@@ -62,10 +63,10 @@ public class CombinationPackageRecipeInfo implements ICombinationPackageRecipeIn
 		for(int i = 0; i*9 < input.size(); ++i) {
 			patterns.add(new PackagePattern(this, i));
 		}
-		Recipe<?> recipeSer = MiscHelper.INSTANCE.getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null);
-		if(recipeSer instanceof ICombinationRecipe combinationRecipe) {
+		RecipeHolder<?> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().byKey(ResourceKey.create(Registries.RECIPE, id));
+		if(recipeHolder != null && recipeHolder.value() instanceof ICombinationRecipe combinationRecipe) {
 			recipe = combinationRecipe;
-			output = recipe.assemble(matrix, MiscHelper.INSTANCE.getRegistryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			recipe = null;
@@ -95,11 +96,11 @@ public class CombinationPackageRecipeInfo implements ICombinationPackageRecipeIn
 		matrixList.add(inputCore);
 		matrixList.addAll(inputPedestal);
 		CraftingInput matrix = new ShapelessCraftingInput(matrixList);
-		RecipeHolder<ICombinationRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeManager().getRecipeFor(ModRecipeTypes.COMBINATION.get(), matrix, level).orElse(null);
+		RecipeHolder<ICombinationRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().getRecipesFor(ModRecipeTypes.COMBINATION.get(), matrix, level).findFirst().orElse(null);
 		if(recipeHolder != null) {
-			id = recipeHolder.id();
+			id = recipeHolder.id().identifier();
 			recipe = recipeHolder.value();
-			output = recipe.assemble(matrix, level.registryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			id = null;
@@ -162,7 +163,7 @@ public class CombinationPackageRecipeInfo implements ICombinationPackageRecipeIn
 		return recipe;
 	}
 
-	public ResourceLocation getRecipeId() {
+	public Identifier getRecipeId() {
 		return id;
 	}
 

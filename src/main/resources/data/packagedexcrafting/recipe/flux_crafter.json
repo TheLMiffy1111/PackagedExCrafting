@@ -1,13 +1,11 @@
 {
-	"neoforge:conditions": [
-		{
-			"type": "neoforge:not",
-			"value": {
-				"type": "neoforge:mod_loaded",
-				"modid": "ae2"
-			}
+	"neoforge:conditions": [{
+		"type": "neoforge:not",
+		"value": {
+			"type": "neoforge:mod_loaded",
+			"modid": "ae2"
 		}
-	],
+	}],
 	"type": "minecraft:crafting_shaped",
 	"result": {
 		"id": "packagedexcrafting:flux_crafter",
@@ -19,20 +17,10 @@
 		"ERE"
 	],
 	"key": {
-		"C": {
-			"item": "packagedauto:package_component"
-		},
-		"T": {
-			"item": "extendedcrafting:auto_flux_crafter"
-		},
-		"E": {
-			"item": "extendedcrafting:enhanced_redstone_ingot"
-		},
-		"Y": {
-			"item": "extendedcrafting:crystaltine_component"
-		},
-		"R": {
-			"item": "extendedcrafting:redstone_catalyst"
-		}
+		"C": "packagedauto:package_component",
+		"T": "extendedcrafting:auto_flux_crafter",
+		"E": "extendedcrafting:enhanced_redstone_ingot",
+		"Y": "extendedcrafting:crystaltine_component",
+		"R": "extendedcrafting:redstone_catalyst"
 	}
 }

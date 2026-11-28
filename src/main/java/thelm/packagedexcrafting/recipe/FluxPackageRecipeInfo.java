@@ -13,10 +13,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
@@ -30,37 +32,37 @@ import thelm.packagedauto.util.PackagePattern;
 public class FluxPackageRecipeInfo implements IFluxPackageRecipeInfo {
 
 	public static final MapCodec<FluxPackageRecipeInfo> MAP_CODEC = RecordCodecBuilder.mapCodec(instance->instance.group(
-			ResourceLocation.CODEC.fieldOf("id").forGetter(FluxPackageRecipeInfo::getRecipeId),
+			Identifier.CODEC.fieldOf("id").forGetter(FluxPackageRecipeInfo::getRecipeId),
 			Codec.INT.fieldOf("width").forGetter(FluxPackageRecipeInfo::getMatrixWidth),
 			Codec.INT.fieldOf("height").forGetter(FluxPackageRecipeInfo::getMatrixHeight),
 			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(9).fieldOf("input").forGetter(FluxPackageRecipeInfo::getMatrixAsList)).
 			apply(instance, FluxPackageRecipeInfo::new));
 	public static final Codec<FluxPackageRecipeInfo> CODEC = MAP_CODEC.codec();
 	public static final StreamCodec<RegistryFriendlyByteBuf, FluxPackageRecipeInfo> STREAM_CODEC = StreamCodec.composite(
-			ResourceLocation.STREAM_CODEC, FluxPackageRecipeInfo::getRecipeId,
+			Identifier.STREAM_CODEC, FluxPackageRecipeInfo::getRecipeId,
 			ByteBufCodecs.INT, FluxPackageRecipeInfo::getMatrixWidth,
 			ByteBufCodecs.INT, FluxPackageRecipeInfo::getMatrixHeight,
 			ItemStack.OPTIONAL_LIST_STREAM_CODEC, FluxPackageRecipeInfo::getMatrixAsList,
 			FluxPackageRecipeInfo::new);
 
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final IFluxCrafterRecipe recipe;
 	private final List<ItemStack> input;
 	private final CraftingInput matrix;
 	private final ItemStack output;
 	private final List<IPackagePattern> patterns = new ArrayList<>();
 
-	public FluxPackageRecipeInfo(ResourceLocation id, int width, int height, List<ItemStack> matrixSer) {
+	public FluxPackageRecipeInfo(Identifier id, int width, int height, List<ItemStack> matrixSer) {
 		this.id = id;
 		matrix = CraftingInput.of(width, height, matrixSer);
 		input = MiscHelper.INSTANCE.condenseStacks(matrix.items());
 		for(int i = 0; i*9 < input.size(); ++i) {
 			patterns.add(new PackagePattern(this, i));
 		}
-		Recipe<?> recipeSer = MiscHelper.INSTANCE.getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null);
-		if(recipeSer instanceof IFluxCrafterRecipe fluxRecipe) {
+		RecipeHolder<?> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().byKey(ResourceKey.create(Registries.RECIPE, id));
+		if(recipeHolder != null && recipeHolder.value() instanceof IFluxCrafterRecipe fluxRecipe) {
 			recipe = fluxRecipe;
-			output = recipe.assemble(matrix, MiscHelper.INSTANCE.getRegistryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			recipe = null;
@@ -77,11 +79,11 @@ public class FluxPackageRecipeInfo implements IFluxPackageRecipeInfo {
 			matrixList.set(i, toSet.copy());
 		}
 		matrix = CraftingInput.of(3, 3, matrixList);
-		RecipeHolder<IFluxCrafterRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeManager().getRecipeFor(ModRecipeTypes.FLUX_CRAFTER.get(), matrix, level).orElse(null);
+		RecipeHolder<IFluxCrafterRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().getRecipesFor(ModRecipeTypes.FLUX_CRAFTER.get(), matrix, level).findFirst().orElse(null);
 		if(recipeHolder != null) {
-			id = recipeHolder.id();
+			id = recipeHolder.id().identifier();
 			recipe = recipeHolder.value();
-			output = recipe.assemble(matrix, level.registryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			id = null;
@@ -124,7 +126,7 @@ public class FluxPackageRecipeInfo implements IFluxPackageRecipeInfo {
 		return recipe;
 	}
 
-	public ResourceLocation getRecipeId() {
+	public Identifier getRecipeId() {
 		return id;
 	}
 

@@ -17,7 +17,7 @@ public class PackagedExCraftingCreativeTabs {
 			"tab", ()->CreativeModeTab.builder().
 			title(Component.translatable("itemGroup.packagedexcrafting")).
 			icon(PackagedExCraftingItems.ULTIMATE_CRAFTER::toStack).
-			displayItems((parameters, output)->{
+			displayItems((_, output)->{
 				output.accept(PackagedExCraftingItems.BASIC_CRAFTER);
 				output.accept(PackagedExCraftingItems.ADVANCED_CRAFTER);
 				output.accept(PackagedExCraftingItems.ELITE_CRAFTER);

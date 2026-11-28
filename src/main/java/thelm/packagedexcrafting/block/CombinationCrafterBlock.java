@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,8 +25,8 @@ public class CombinationCrafterBlock extends BaseBlock {
 
 	public static final VoxelShape SHAPE = Shapes.or(box(0, 12, 0, 16, 16, 16), box(0, 5, 0, 16, 11, 16), box(0, 0, 0, 16, 4, 16), box(1, 4, 1, 15, 12, 15));
 
-	protected CombinationCrafterBlock() {
-		super(BlockBehaviour.Properties.of().strength(10F, 15F).noOcclusion().mapColor(MapColor.METAL).sound(SoundType.METAL));
+	protected CombinationCrafterBlock(Properties properties) {
+		super(properties.strength(10F, 15F).noOcclusion().mapColor(MapColor.METAL).sound(SoundType.METAL));
 	}
 
 	@Override
@@ -44,7 +43,7 @@ public class CombinationCrafterBlock extends BaseBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if(player.isShiftKeyDown()) {
 			if(level.getBlockEntity(pos) instanceof CombinationCrafterBlockEntity crafter && !crafter.isWorking) {
-				if(!level.isClientSide) {
+				if(!level.isClientSide()) {
 					Component message = crafter.getMessage();
 					if(message != null) {
 						player.sendSystemMessage(message);
@@ -54,18 +53,6 @@ public class CombinationCrafterBlock extends BaseBlock {
 			}
 		}
 		return super.useWithoutItem(state, level, pos, player, hitResult);
-	}
-
-	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if(state.getBlock() == newState.getBlock()) {
-			return;
-		}
-		BlockEntity blockEntity = level.getBlockEntity(pos);
-		if(blockEntity instanceof CombinationCrafterBlockEntity crafter && crafter.isWorking) {
-			crafter.endProcess();
-		}
-		super.onRemove(state, level, pos, newState, isMoving);
 	}
 
 	@Override

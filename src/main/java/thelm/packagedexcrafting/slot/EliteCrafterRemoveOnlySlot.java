@@ -2,16 +2,16 @@ package thelm.packagedexcrafting.slot;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 import thelm.packagedexcrafting.block.entity.EliteCrafterBlockEntity;
 
 //Code from CoFHCore
-public class EliteCrafterRemoveOnlySlot extends SlotItemHandler {
+public class EliteCrafterRemoveOnlySlot extends ResourceHandlerSlot {
 
 	public final EliteCrafterBlockEntity blockEntity;
 
 	public EliteCrafterRemoveOnlySlot(EliteCrafterBlockEntity blockEntity, int index, int x, int y) {
-		super(blockEntity.getItemHandler(), index, x, y);
+		super(blockEntity.getItemHandler(), blockEntity.getItemHandler(), index, x, y);
 		this.blockEntity = blockEntity;
 	}
 

@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import thelm.packagedauto.block.BaseBlock;
 import thelm.packagedauto.block.entity.BaseBlockEntity;
@@ -16,8 +17,8 @@ import thelm.packagedexcrafting.block.entity.PackagedExCraftingBlockEntities;
 
 public class AdvancedCrafterBlock extends BaseBlock {
 
-	protected AdvancedCrafterBlock() {
-		super(BlockBehaviour.Properties.of().strength(10F, 15F).mapColor(MapColor.METAL).sound(SoundType.METAL));
+	protected AdvancedCrafterBlock(Properties properties) {
+		super(properties.strength(10F, 15F).mapColor(MapColor.METAL).sound(SoundType.METAL));
 	}
 
 	@Override

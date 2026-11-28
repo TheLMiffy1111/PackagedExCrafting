@@ -1,10 +1,8 @@
 {
-	"neoforge:conditions": [
-		{
-			"type": "neoforge:mod_loaded",
-			"modid": "ae2"
-		}
-	],
+	"neoforge:conditions": [{
+		"type": "neoforge:mod_loaded",
+		"modid": "ae2"
+	}],
 	"type": "minecraft:crafting_shaped",
 	"result": {
 		"id": "packagedexcrafting:ender_crafter",
@@ -16,20 +14,10 @@
 		"ERE"
 	],
 	"key": {
-		"C": {
-			"item": "packagedauto:me_package_component"
-		},
-		"T": {
-			"item": "extendedcrafting:auto_ender_crafter"
-		},
-		"E": {
-			"item": "extendedcrafting:enhanced_ender_ingot"
-		},
-		"Y": {
-			"item": "extendedcrafting:crystaltine_component"
-		},
-		"R": {
-			"item": "extendedcrafting:redstone_catalyst"
-		}
+		"C": "packagedauto:me_package_component",
+		"T": "extendedcrafting:auto_ender_crafter",
+		"E": "extendedcrafting:enhanced_ender_ingot",
+		"Y": "extendedcrafting:crystaltine_component",
+		"R": "extendedcrafting:redstone_catalyst"
 	}
 }

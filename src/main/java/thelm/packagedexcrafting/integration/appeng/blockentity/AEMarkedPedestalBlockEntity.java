@@ -19,11 +19,11 @@ import appeng.api.util.AECableType;
 import appeng.api.util.AEColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import thelm.packagedexcrafting.block.PackagedExCraftingBlocks;
 import thelm.packagedexcrafting.block.entity.MarkedPedestalBlockEntity;
 
@@ -105,16 +105,16 @@ public class AEMarkedPedestalBlockEntity extends MarkedPedestalBlockEntity imple
 			IStorageService storageService = grid.getStorageService();
 			IEnergyService energyService = grid.getEnergyService();
 			MEStorage inventory = storageService.getInventory();
-			ItemStack is = itemHandler.getStackInSlot(0);
+			ItemStack is = itemHandler.getStack(0);
 			if(!is.isEmpty()) {
 				AEItemKey key = AEItemKey.of(is);
 				int count = is.getCount();
 				int inserted = (int)StorageHelper.poweredInsert(energyService, inventory, key, count, source, Actionable.MODULATE);
 				if(inserted == count) {
-					itemHandler.setStackInSlot(0, ItemStack.EMPTY);
+					itemHandler.setStack(0, ItemStack.EMPTY);
 				}
 				else {
-					itemHandler.setStackInSlot(0, key.toStack(count-inserted));
+					itemHandler.setStack(0, key.toStack(count-inserted));
 				}
 			}
 		}
@@ -122,18 +122,18 @@ public class AEMarkedPedestalBlockEntity extends MarkedPedestalBlockEntity imple
 	}
 
 	@Override
-	public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.loadAdditional(nbt, registries);
-		if(nbt.contains("node")) {
-			getMainNode().loadFromNBT(nbt);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		if(input.child("node").isPresent()) {
+			getMainNode().deserialize(input);
 		}
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
-		super.saveAdditional(nbt, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if(gridNode != null) {
-			gridNode.saveToNBT(nbt);
+			gridNode.serialize(output);
 		}
 	}
 }

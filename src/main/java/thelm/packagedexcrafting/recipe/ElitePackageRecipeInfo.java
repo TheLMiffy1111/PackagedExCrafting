@@ -14,10 +14,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -30,37 +32,37 @@ import thelm.packagedauto.util.PackagePattern;
 public class ElitePackageRecipeInfo implements ITablePackageRecipeInfo {
 
 	public static final MapCodec<ElitePackageRecipeInfo> MAP_CODEC = RecordCodecBuilder.mapCodec(instance->instance.group(
-			ResourceLocation.CODEC.fieldOf("id").forGetter(ElitePackageRecipeInfo::getRecipeId),
+			Identifier.CODEC.fieldOf("id").forGetter(ElitePackageRecipeInfo::getRecipeId),
 			Codec.INT.fieldOf("width").forGetter(ElitePackageRecipeInfo::getMatrixWidth),
 			Codec.INT.fieldOf("height").forGetter(ElitePackageRecipeInfo::getMatrixHeight),
 			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(49).fieldOf("input").forGetter(ElitePackageRecipeInfo::getMatrixAsList)).
 			apply(instance, ElitePackageRecipeInfo::new));
 	public static final Codec<ElitePackageRecipeInfo> CODEC = MAP_CODEC.codec();
 	public static final StreamCodec<RegistryFriendlyByteBuf, ElitePackageRecipeInfo> STREAM_CODEC = StreamCodec.composite(
-			ResourceLocation.STREAM_CODEC, ElitePackageRecipeInfo::getRecipeId,
+			Identifier.STREAM_CODEC, ElitePackageRecipeInfo::getRecipeId,
 			ByteBufCodecs.INT, ElitePackageRecipeInfo::getMatrixWidth,
 			ByteBufCodecs.INT, ElitePackageRecipeInfo::getMatrixHeight,
 			ItemStack.OPTIONAL_LIST_STREAM_CODEC, ElitePackageRecipeInfo::getMatrixAsList,
 			ElitePackageRecipeInfo::new);
 
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final ITableRecipe recipe;
 	private final List<ItemStack> input;
 	private final TableCraftingInput matrix;
 	private final ItemStack output;
 	private final List<IPackagePattern> patterns = new ArrayList<>();
 
-	public ElitePackageRecipeInfo(ResourceLocation id, int width, int height, List<ItemStack> matrixSer) {
+	public ElitePackageRecipeInfo(Identifier id, int width, int height, List<ItemStack> matrixSer) {
 		this.id = id;
 		matrix = TableCraftingInput.of(width, height, matrixSer, 3);
 		input = MiscHelper.INSTANCE.condenseStacks(matrix.items());
 		for(int i = 0; i*9 < input.size(); ++i) {
 			patterns.add(new PackagePattern(this, i));
 		}
-		Recipe<?> recipeSer = MiscHelper.INSTANCE.getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null);
-		if(recipeSer instanceof ITableRecipe tableRecipe) {
+		RecipeHolder<?> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().byKey(ResourceKey.create(Registries.RECIPE, id));
+		if(recipeHolder != null && recipeHolder.value() instanceof ITableRecipe tableRecipe) {
 			recipe = tableRecipe;
-			output = recipe.assemble(matrix, MiscHelper.INSTANCE.getRegistryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			recipe = null;
@@ -77,11 +79,11 @@ public class ElitePackageRecipeInfo implements ITablePackageRecipeInfo {
 			matrixList.set(i, toSet.copy());
 		}
 		matrix = TableCraftingInput.of(7, 7, matrixList, 3);
-		RecipeHolder<ITableRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeManager().getRecipeFor(ModRecipeTypes.TABLE.get(), matrix, level).orElse(null);
+		RecipeHolder<ITableRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().getRecipesFor(ModRecipeTypes.TABLE.get(), matrix, level).findFirst().orElse(null);
 		if(recipeHolder != null) {
-			id = recipeHolder.id();
+			id = recipeHolder.id().identifier();
 			recipe = recipeHolder.value();
-			output = recipe.assemble(matrix, level.registryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			id = null;
@@ -129,7 +131,7 @@ public class ElitePackageRecipeInfo implements ITablePackageRecipeInfo {
 		return recipe;
 	}
 
-	public ResourceLocation getRecipeId() {
+	public Identifier getRecipeId() {
 		return id;
 	}
 

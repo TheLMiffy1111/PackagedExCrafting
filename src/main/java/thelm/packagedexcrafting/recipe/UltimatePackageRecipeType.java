@@ -17,7 +17,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -29,13 +29,13 @@ import thelm.packagedauto.api.IRecipeSlotsViewWrapper;
 public class UltimatePackageRecipeType implements IPackageRecipeType {
 
 	public static final UltimatePackageRecipeType INSTANCE = new UltimatePackageRecipeType();
-	public static final ResourceLocation NAME = ResourceLocation.parse("packagedexcrafting:ultimate");
+	public static final Identifier NAME = Identifier.parse("packagedexcrafting:ultimate");
 	public static final IntSet SLOTS;
-	public static final List<ResourceLocation> CATEGORIES = List.of(
-			ResourceLocation.parse("extendedcrafting:ultimate_crafting"),
-			ResourceLocation.parse("extendedcrafting:elite_crafting"),
-			ResourceLocation.parse("extendedcrafting:advanced_crafting"),
-			ResourceLocation.parse("extendedcrafting:basic_crafting"));
+	public static final List<Identifier> CATEGORIES = List.of(
+			Identifier.parse("extendedcrafting:ultimate_crafting"),
+			Identifier.parse("extendedcrafting:elite_crafting"),
+			Identifier.parse("extendedcrafting:advanced_crafting"),
+			Identifier.parse("extendedcrafting:basic_crafting"));
 	public static final Vec3i COLOR = new Vec3i(139, 139, 139);
 	public static final Vec3i COLOR_DISABLED = new Vec3i(64, 64, 64);
 
@@ -47,7 +47,7 @@ public class UltimatePackageRecipeType implements IPackageRecipeType {
 	protected UltimatePackageRecipeType() {}
 
 	@Override
-	public ResourceLocation getName() {
+	public Identifier getName() {
 		return NAME;
 	}
 
@@ -87,7 +87,7 @@ public class UltimatePackageRecipeType implements IPackageRecipeType {
 	}
 
 	@Override
-	public List<ResourceLocation> getJEICategories() {
+	public List<Identifier> getJEICategories() {
 		return CATEGORIES;
 	}
 

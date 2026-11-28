@@ -13,13 +13,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import thelm.packagedauto.api.IPackagePattern;
@@ -30,37 +31,37 @@ import thelm.packagedauto.util.PackagePattern;
 public class EnderPackageRecipeInfo implements IEnderPackageRecipeInfo {
 
 	public static final MapCodec<EnderPackageRecipeInfo> MAP_CODEC = RecordCodecBuilder.mapCodec(instance->instance.group(
-			ResourceLocation.CODEC.fieldOf("id").forGetter(EnderPackageRecipeInfo::getRecipeId),
+			Identifier.CODEC.fieldOf("id").forGetter(EnderPackageRecipeInfo::getRecipeId),
 			Codec.INT.fieldOf("width").forGetter(EnderPackageRecipeInfo::getMatrixWidth),
 			Codec.INT.fieldOf("height").forGetter(EnderPackageRecipeInfo::getMatrixHeight),
 			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(9).fieldOf("input").forGetter(EnderPackageRecipeInfo::getMatrixAsList)).
 			apply(instance, EnderPackageRecipeInfo::new));
 	public static final Codec<EnderPackageRecipeInfo> CODEC = MAP_CODEC.codec();
 	public static final StreamCodec<RegistryFriendlyByteBuf, EnderPackageRecipeInfo> STREAM_CODEC = StreamCodec.composite(
-			ResourceLocation.STREAM_CODEC, EnderPackageRecipeInfo::getRecipeId,
+			Identifier.STREAM_CODEC, EnderPackageRecipeInfo::getRecipeId,
 			ByteBufCodecs.INT, EnderPackageRecipeInfo::getMatrixWidth,
 			ByteBufCodecs.INT, EnderPackageRecipeInfo::getMatrixHeight,
 			ItemStack.OPTIONAL_LIST_STREAM_CODEC, EnderPackageRecipeInfo::getMatrixAsList,
 			EnderPackageRecipeInfo::new);
 
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final IEnderCrafterRecipe recipe;
 	private final List<ItemStack> input;
 	private final CraftingInput matrix;
 	private final ItemStack output;
 	private final List<IPackagePattern> patterns = new ArrayList<>();
 
-	public EnderPackageRecipeInfo(ResourceLocation id, int width, int height, List<ItemStack> matrixSer) {
+	public EnderPackageRecipeInfo(Identifier id, int width, int height, List<ItemStack> matrixSer) {
 		this.id = id;
 		matrix = CraftingInput.of(width, height, matrixSer);
 		input = MiscHelper.INSTANCE.condenseStacks(matrix.items());
 		for(int i = 0; i*9 < input.size(); ++i) {
 			patterns.add(new PackagePattern(this, i));
 		}
-		Recipe<?> recipeSer = MiscHelper.INSTANCE.getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null);
-		if(recipeSer instanceof IEnderCrafterRecipe enderRecipe) {
+		RecipeHolder<?> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().byKey(ResourceKey.create(Registries.RECIPE, id));
+		if(recipeHolder != null && recipeHolder.value() instanceof IEnderCrafterRecipe enderRecipe) {
 			recipe = enderRecipe;
-			output = recipe.assemble(matrix, MiscHelper.INSTANCE.getRegistryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			recipe = null;
@@ -77,11 +78,11 @@ public class EnderPackageRecipeInfo implements IEnderPackageRecipeInfo {
 			matrixList.set(i, toSet.copy());
 		}
 		matrix = CraftingInput.of(3, 3, matrixList);
-		RecipeHolder<IEnderCrafterRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeManager().getRecipeFor(ModRecipeTypes.ENDER_CRAFTER.get(), matrix, level).orElse(null);
+		RecipeHolder<IEnderCrafterRecipe> recipeHolder = MiscHelper.INSTANCE.getRecipeMap().getRecipesFor(ModRecipeTypes.ENDER_CRAFTER.get(), matrix, level).findFirst().orElse(null);
 		if(recipeHolder != null) {
-			id = recipeHolder.id();
+			id = recipeHolder.id().identifier();
 			recipe = recipeHolder.value();
-			output = recipe.assemble(matrix, level.registryAccess()).copy();
+			output = recipe.assemble(matrix).copy();
 		}
 		else {
 			id = null;
@@ -124,7 +125,7 @@ public class EnderPackageRecipeInfo implements IEnderPackageRecipeInfo {
 		return recipe;
 	}
 
-	public ResourceLocation getRecipeId() {
+	public Identifier getRecipeId() {
 		return id;
 	}
 

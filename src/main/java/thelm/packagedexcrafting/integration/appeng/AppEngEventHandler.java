@@ -16,13 +16,13 @@ public class AppEngEventHandler {
 
 	@SubscribeEvent
 	public void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.BASIC_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ADVANCED_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ELITE_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ULTIMATE_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ENDER_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.FLUX_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.COMBINATION_CRAFTER.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
-		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.MARKED_PEDESTAL.get(), (be, v)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.BASIC_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ADVANCED_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ELITE_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ULTIMATE_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.ENDER_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.FLUX_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.COMBINATION_CRAFTER.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
+		event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, PackagedExCraftingBlockEntities.MARKED_PEDESTAL.get(), (be, _)->AppEngUtil.getAsInWorldGridNodeHost(be));
 	}
 }

@@ -3,34 +3,36 @@ package thelm.packagedexcrafting.inventory;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import thelm.packagedauto.inventory.BaseItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import thelm.packagedauto.inventory.BaseItemResourceHandler;
 import thelm.packagedexcrafting.block.entity.CombinationCrafterBlockEntity;
 
-public class CombinationCrafterItemHandler extends BaseItemHandler<CombinationCrafterBlockEntity> {
+public class CombinationCrafterItemResourceHandler extends BaseItemResourceHandler<CombinationCrafterBlockEntity> {
 
-	public CombinationCrafterItemHandler(CombinationCrafterBlockEntity blockEntity) {
+	public CombinationCrafterItemResourceHandler(CombinationCrafterBlockEntity blockEntity) {
 		super(blockEntity, 3);
 	}
 
 	@Override
-	protected void onContentsChanged(int slot) {
-		if(slot < 2) {
+	protected void onContentsChanged(int index, ItemStack previousContents) {
+		if(index < 2) {
 			sync(false);
 		}
 	}
 
 	@Override
-	public boolean isItemValid(int slot, ItemStack stack) {
-		if(slot == 2) {
-			return stack.getCapability(Capabilities.EnergyStorage.ITEM) != null;
+	public boolean isValid(int index, ItemResource resource) {
+		if(index == 2) {
+			return ItemAccess.forStack(resource.toStack()).getCapability(Capabilities.Energy.ITEM) != null;
 		}
 		return false;
 	}
 
 	@Override
-	public IItemHandlerModifiable getWrapperForDirection(Direction side) {
-		return wrapperMap.computeIfAbsent(side, s->new CombinationCrafterItemHandlerWrapper(this, s));
+	public ResourceHandler<ItemResource> getWrapperForDirection(Direction side) {
+		return wrapperMap.computeIfAbsent(side, s->new CombinationCrafterItemResourceHandlerWrapper(this, s));
 	}
 
 	@Override
@@ -41,7 +43,7 @@ public class CombinationCrafterItemHandler extends BaseItemHandler<CombinationCr
 		case 2 -> (int)(blockEntity.energyReq >>> 32);
 		case 3 -> (int)(blockEntity.remainingProgress >>> 32);
 		case 4 -> blockEntity.isWorking ? 1 : 0;
-		case 5 -> blockEntity.getEnergyStorage().getEnergyStored();
+		case 5 -> blockEntity.getEnergyStorage().getAmountAsInt();
 		default -> 0;
 		};
 	}

@@ -16,7 +16,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -28,12 +28,12 @@ import thelm.packagedauto.api.IRecipeSlotsViewWrapper;
 public class ElitePackageRecipeType implements IPackageRecipeType {
 
 	public static final ElitePackageRecipeType INSTANCE = new ElitePackageRecipeType();
-	public static final ResourceLocation NAME = ResourceLocation.parse("packagedexcrafting:elite");
+	public static final Identifier NAME = Identifier.parse("packagedexcrafting:elite");
 	public static final IntSet SLOTS;
-	public static final List<ResourceLocation> CATEGORIES = List.of(
-			ResourceLocation.parse("extendedcrafting:elite_crafting"),
-			ResourceLocation.parse("extendedcrafting:advanced_crafting"),
-			ResourceLocation.parse("extendedcrafting:basic_crafting"));
+	public static final List<Identifier> CATEGORIES = List.of(
+			Identifier.parse("extendedcrafting:elite_crafting"),
+			Identifier.parse("extendedcrafting:advanced_crafting"),
+			Identifier.parse("extendedcrafting:basic_crafting"));
 	public static final Vec3i COLOR = new Vec3i(139, 139, 139);
 	public static final Vec3i COLOR_DISABLED = new Vec3i(64, 64, 64);
 
@@ -49,7 +49,7 @@ public class ElitePackageRecipeType implements IPackageRecipeType {
 	protected ElitePackageRecipeType() {}
 
 	@Override
-	public ResourceLocation getName() {
+	public Identifier getName() {
 		return NAME;
 	}
 
@@ -89,7 +89,7 @@ public class ElitePackageRecipeType implements IPackageRecipeType {
 	}
 
 	@Override
-	public List<ResourceLocation> getJEICategories() {
+	public List<Identifier> getJEICategories() {
 		return CATEGORIES;
 	}
 

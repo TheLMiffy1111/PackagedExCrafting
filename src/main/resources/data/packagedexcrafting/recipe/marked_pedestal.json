@@ -5,11 +5,7 @@
 		"count": 1
 	},
 	"ingredients": [
-		{
-			"item": "extendedcrafting:pedestal"
-		},
-		{
-			"item": "extendedcrafting:elite_component"
-		}
+		"extendedcrafting:pedestal",
+		"extendedcrafting:elite_component"
 	]
 }
