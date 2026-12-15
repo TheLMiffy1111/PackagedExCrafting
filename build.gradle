@@ -119,7 +119,7 @@ dependencies {
 	modImplementation "thelm.packagedauto:PackagedAuto-1.18.2:3.1.18.68"
 	modImplementation "curse.maven:cucumber-272335:4831151"
 	modImplementation "curse.maven:extended-crafting-268387:4430386"
-	modImplementation("mezz.jei:jei-1.18.2-forge:10.2.1.1009") {transitive = false}
+	modImplementation("mezz.jei:jei-1.18.2-forge:10.81.0.1029") {transitive = false}
 	modImplementation "appeng:appliedenergistics2-forge:11.7.6"
 	modImplementation "vazkii.patchouli:Patchouli:1.18.2-71.1"
 
