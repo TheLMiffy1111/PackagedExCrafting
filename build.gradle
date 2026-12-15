@@ -120,7 +120,7 @@ dependencies {
 	modImplementation "curse.maven:cucumber-272335:4773184"
 	modImplementation "curse.maven:extended-crafting-268387:4991289"
 	modImplementation("net.mezzdev.config:mezz_config-1.19.2-forge:0.7.1") {transitive = false}
-	modImplementation("mezz.jei:jei-1.19.2-forge:11.68.0.1085") {transitive = false}
+	modImplementation("mezz.jei:jei-1.19.2-forge:11.81.0.1103") {transitive = false}
 	modImplementation "appeng:appliedenergistics2-forge:12.9.12"
 	modImplementation "vazkii.patchouli:Patchouli:1.19.2-77"
 
